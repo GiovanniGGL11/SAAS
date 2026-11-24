@@ -66,7 +66,7 @@ export async function claimTrial(input: TrialClaimInput): Promise<TrialClaimResu
       where: { id: input.companyId },
       select: { trialPending: true },
     });
-    if (!company.trialPending) throw new UserError('O mês grátis desta empresa já foi definido.');
+    if (!company.trialPending) throw new UserError('O teste grátis desta empresa já foi definido.');
 
     const deny = async (reason: string, final: boolean): Promise<TrialClaimResult> => {
       if (final) {

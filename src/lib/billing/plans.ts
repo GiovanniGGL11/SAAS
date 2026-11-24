@@ -358,7 +358,7 @@ export const PLANS: Plan[] = [
  * o Básico durante o teste fica sem IA (a IA nunca é atribuída em silêncio ao Básico).
  */
 /** Teste grátis: conta nova usa sem pagar por estes dias; a cobrança começa no fim do teste. */
-export const TRIAL_DAYS = 15;
+export const TRIAL_DAYS = 10;
 export const TRIAL_GRANT = {
   basePlan: 'profissional' as PlanId,
   /** Confirmações e lembretes pelo WhatsApp do Atendafy durante o teste. */
