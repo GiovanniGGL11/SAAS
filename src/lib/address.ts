@@ -38,6 +38,37 @@ export async function lookupCep(cep: string, signal?: AbortSignal): Promise<CepA
   };
 }
 
+export type EditableAddress = {
+  street: string;
+  number: string;
+  complement: string;
+  district: string;
+  city: string;
+  state: string;
+};
+
+/**
+ * O endereço depois de achar um CEP: o CEP manda, então rua, bairro, cidade e UF passam a ser os
+ * dele. CEP de cidade inteira não traz rua nem bairro; aí o que foi digitado só fica se continua
+ * na mesma cidade. Se a rua mudou, número e complemento antigos são apagados.
+ */
+export function addressFromCep(current: EditableAddress, found: CepAddress): EditableAddress {
+  const norm = (v: string) => v.trim().toLowerCase();
+  const sameCity =
+    norm(current.city) === norm(found.city) &&
+    current.state.trim().toUpperCase() === found.state.toUpperCase();
+  const street = found.street || (sameCity ? current.street : '');
+  const moved = norm(street) !== norm(current.street);
+  return {
+    street,
+    district: found.district || (sameCity ? current.district : ''),
+    city: found.city,
+    state: found.state,
+    number: moved ? '' : current.number,
+    complement: moved ? '' : current.complement,
+  };
+}
+
 type AddressParts = {
   street?: string | null;
   number?: string | null;

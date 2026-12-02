@@ -2,11 +2,11 @@
 
 import * as React from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Loader2Icon } from 'lucide-react';
+import { CheckIcon, Loader2Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
-import { formatCep, lookupCep } from '@/lib/address';
+import { addressFromCep, formatCep, lookupCep } from '@/lib/address';
 import { unwrapResult } from '@/lib/action-result';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,7 +50,9 @@ export function PublicProfileCard({
     instagram: initial.instagram ? `@${initial.instagram}` : '',
     cancellationPolicy: initial.cancellationPolicy ?? '',
   }));
-  const [cepState, setCepState] = React.useState<'idle' | 'loading' | 'notFound' | 'error'>('idle');
+  const [cepState, setCepState] = React.useState<
+    'idle' | 'loading' | 'found' | 'notFound' | 'error'
+  >('idle');
   const lookup = React.useRef<AbortController | null>(null);
 
   const set = (field: Field, value: string) => setForm((f) => ({ ...f, [field]: value }));
@@ -71,19 +73,22 @@ export function PublicProfileCard({
       .then((address) => {
         if (controller.signal.aborted) return;
         if (!address) return setCepState('notFound');
-        setCepState('idle');
-        // Preenche só o que a pessoa ainda não digitou.
-        setForm((f) => ({
-          ...f,
-          street: f.street || address.street,
-          district: f.district || address.district,
-          city: f.city || address.city,
-          state: f.state || address.state,
-        }));
+        setCepState('found');
+        // O CEP manda: trocar o CEP troca o endereço (veja addressFromCep).
+        setForm((f) => ({ ...f, ...addressFromCep(f, address) }));
       })
       .catch(() => {
         if (!controller.signal.aborted) setCepState('error');
       });
+  }
+
+  /** Por que não dá para salvar o endereço agora (null = pode salvar). */
+  function cepProblem(): string | null {
+    const digits = form.zipCode.replace(/\D/g, '');
+    if (digits.length > 0 && digits.length < 8) return 'Complete o CEP com 8 números.';
+    if (cepState === 'loading') return 'Aguarde a consulta do CEP.';
+    if (cepState === 'notFound') return 'CEP não encontrado. Confira os números.';
+    return null;
   }
 
   const save = useMutation({
@@ -126,6 +131,12 @@ export function PublicProfileCard({
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
+          const problem = cepProblem();
+          if (problem) {
+            toast.error(problem);
+            document.getElementById('profile-zipCode')?.focus();
+            return;
+          }
           save.mutate();
         }}
       >
@@ -149,9 +160,21 @@ export function PublicProfileCard({
                 <Loader2Icon className="text-label-secondary absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin" />
               )}
             </div>
-            {cepState === 'notFound' && (
-              <span className="text-destructive text-[12px]">CEP não encontrado.</span>
+            {cepState === 'found' && (
+              <span className="text-system-green flex items-center gap-1 text-[12px]">
+                <CheckIcon className="size-3.5" /> Endereço do CEP preenchido. Confira o número.
+              </span>
             )}
+            {cepState === 'notFound' && (
+              <span className="text-destructive text-[12px]">
+                CEP não encontrado. Confira os números.
+              </span>
+            )}
+            {cepState === 'idle' &&
+              form.zipCode.replace(/\D/g, '').length > 0 &&
+              form.zipCode.replace(/\D/g, '').length < 8 && (
+                <span className="text-label-secondary text-[12px]">O CEP tem 8 números.</span>
+              )}
             {cepState === 'error' && (
               <span className="text-destructive text-[12px]">
                 Não deu para consultar o CEP. Preencha à mão.

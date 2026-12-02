@@ -37,7 +37,7 @@ import {
 } from '@/server/actions/client-actions';
 import { Combobox } from '@/components/ui/combobox';
 import { clientInput } from '@/lib/validations/client';
-import { formatCep, lookupCep, type CepAddress } from '@/lib/address';
+import { addressFromCep, formatCep, lookupCep, type EditableAddress } from '@/lib/address';
 import type { Client } from '@/generated/prisma/client';
 
 function toDateInputValue(date: Date | null | undefined): string {
@@ -90,9 +90,6 @@ export function ClientDrawer({
   const [cepStatus, setCepStatus] = React.useState<'idle' | 'loading' | 'notFound' | 'failed'>(
     'idle',
   );
-  // O que a última busca preencheu: só esses valores podem ser trocados por uma busca nova;
-  // o que a pessoa digitou à mão (ou já estava salvo) fica como está.
-  const autoFilled = React.useRef<Partial<CepAddress>>({});
   const cepRequest = React.useRef<AbortController | null>(null);
 
   // Ao fechar, a próxima abertura começa sem aviso de CEP nem busca pendente.
@@ -104,7 +101,6 @@ export function ClientDrawer({
   React.useEffect(() => {
     if (!open) {
       cepRequest.current?.abort();
-      autoFilled.current = {};
     }
   }, [open]);
 
@@ -127,12 +123,14 @@ export function ClientDrawer({
         setCepStatus('notFound');
         return;
       }
-      for (const key of ['street', 'district', 'city', 'state'] as const) {
-        const current = form.getValues(key)?.trim() ?? '';
-        if (!address[key]) continue;
-        if (current && current !== autoFilled.current[key]) continue;
-        form.setValue(key, address[key], { shouldDirty: true });
-        autoFilled.current[key] = address[key];
+      // O CEP manda: trocar o CEP troca o endereço, mesmo o que já estava salvo.
+      const keys = ['street', 'number', 'complement', 'district', 'city', 'state'] as const;
+      const current = Object.fromEntries(
+        keys.map((key) => [key, form.getValues(key) ?? '']),
+      ) as EditableAddress;
+      const next = addressFromCep(current, address);
+      for (const key of keys) {
+        if (next[key] !== current[key]) form.setValue(key, next[key], { shouldDirty: true });
       }
       setCepStatus('idle');
     } catch {
