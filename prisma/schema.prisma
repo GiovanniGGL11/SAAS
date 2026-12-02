@@ -1411,6 +1411,13 @@ enum FormTemplateStatus {
   ARCHIVED
 }
 
+/// Logo no topo da ficha que o cliente abre: a da empresa, uma enviada para o modelo, ou nenhuma.
+enum FormLogoMode {
+  COMPANY
+  CUSTOM
+  NONE
+}
+
 /// Quem pode preencher: só a equipe, só o cliente (pelo link) ou ambos.
 enum FormFiller {
   PROFESSIONAL
@@ -1455,6 +1462,10 @@ model FormTemplate {
   type            FormType
   status          FormTemplateStatus    @default(ACTIVE)
   currentVersion  Int                   @default(1)
+  /// Fica no modelo, não na versão: trocar a logo não cria versão nova de perguntas.
+  logoMode        FormLogoMode          @default(COMPANY)
+  /// Caminho da logo própria no armazenamento privado (só com logoMode CUSTOM).
+  logoPath        String?
   createdByUserId String
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt

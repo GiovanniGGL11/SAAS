@@ -4,6 +4,8 @@ import { requireFormAccess } from '@/server/auth/form-access';
 import { getTemplate } from '@/server/data/forms';
 import { listAllServices } from '@/server/data/services';
 import { UserError } from '@/server/errors';
+import { getCompanyLogoUrl } from '@/server/data/public-booking';
+import { signedPhotoUrls } from '@/server/storage/supabase';
 import { TemplateEditor, type TemplateDraft } from '@/components/fichas/template-editor';
 import { newId } from '@/lib/forms/schema';
 
@@ -15,7 +17,11 @@ export default async function TemplatePage({ params }: { params: Promise<{ id: s
   const { company, access } = await requireFormAccess();
   if (!access.canManage) redirect('/fichas');
 
-  const services = (await listAllServices(company.id)).map((s) => ({ id: s.id, name: s.name }));
+  const [allServices, companyLogoUrl] = await Promise.all([
+    listAllServices(company.id),
+    getCompanyLogoUrl(company.clerkOrgId).catch(() => null),
+  ]);
+  const services = allServices.map((s) => ({ id: s.id, name: s.name }));
   let initial: TemplateDraft;
   if (id === 'novo') {
     initial = {
@@ -41,6 +47,9 @@ export default async function TemplatePage({ params }: { params: Promise<{ id: s
       },
       currentVersion: 0,
       archived: false,
+      logoMode: 'COMPANY',
+      logoPath: null,
+      logoUrl: null,
     };
   } else {
     try {
@@ -59,6 +68,11 @@ export default async function TemplatePage({ params }: { params: Promise<{ id: s
         schema: t.schema,
         currentVersion: t.currentVersion,
         archived: t.status === 'ARCHIVED',
+        logoMode: t.logoMode,
+        logoPath: t.logoPath,
+        logoUrl: t.logoPath
+          ? ((await signedPhotoUrls([t.logoPath])).get(t.logoPath) ?? null)
+          : null,
       };
     } catch (error) {
       if (error instanceof UserError) notFound();
@@ -66,5 +80,12 @@ export default async function TemplatePage({ params }: { params: Promise<{ id: s
     }
   }
 
-  return <TemplateEditor key={initial.id ?? 'novo'} initial={initial} services={services} />;
+  return (
+    <TemplateEditor
+      key={initial.id ?? 'novo'}
+      initial={initial}
+      services={services}
+      brand={{ companyName: company.name, companyLogoUrl }}
+    />
+  );
 }

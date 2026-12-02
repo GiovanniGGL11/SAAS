@@ -75,6 +75,8 @@ const templateInput = z.object({
   requirement: z.enum(['NONE', 'SUBMITTED', 'REVIEWED']),
   schema: z.unknown(),
   serviceIds: z.array(id).max(100),
+  logoMode: z.enum(['COMPANY', 'CUSTOM', 'NONE']),
+  logoPath: z.string().max(200).nullable(),
 });
 
 async function withNames<
