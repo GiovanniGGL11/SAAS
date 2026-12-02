@@ -62,6 +62,12 @@ export function ServicesTutorial() {
             ['Cor', 'A cor do serviço na agenda.'],
           ]}
         />
+        <p>
+          <strong>Categorias:</strong> no botão <strong>Categorias</strong> (ou em{' '}
+          <strong>+ Nova categoria</strong>, acima da lista), dê um nome e marque os serviços que
+          entram nela. Lá também dá para renomear, mudar os serviços ou remover. Remover não apaga
+          os serviços, só tira a categoria deles.
+        </p>
       </Section>
 
       <Section id="equipe" title="Quem faz e por quanto">

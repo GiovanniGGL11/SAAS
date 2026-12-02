@@ -94,3 +94,61 @@ export async function setServiceActive(
   });
   if (result.count === 0) throw new UserError('Serviço não encontrado.');
 }
+
+// ---- Categorias ----------------------------------------------------------------------------------
+// A categoria é o texto guardado em cada serviço: existe enquanto algum serviço a usa.
+
+const categoryKey = (name: string) => name.trim().toLocaleLowerCase('pt-BR');
+
+/**
+ * Cria ou edita uma categoria: `from` é o nome atual (null ao criar). Os serviços escolhidos
+ * passam para ela; os que estavam nela e saíram da lista ficam sem categoria.
+ */
+export async function saveServiceCategory(
+  companyId: string,
+  input: { from: string | null; name: string; serviceIds: string[] },
+) {
+  const name = input.name.trim().replace(/\s+/g, ' ');
+  if (!name) throw new UserError('Informe o nome da categoria.');
+  if (name.length > 100) throw new UserError('Use um nome de até 100 letras.');
+  const ids = [...new Set(input.serviceIds)];
+  if (ids.length === 0) throw new UserError('Escolha pelo menos um serviço para a categoria.');
+
+  return prisma.$transaction(async (tx) => {
+    const owned = await tx.service.count({ where: { companyId, id: { in: ids } } });
+    if (owned !== ids.length) throw new UserError('Serviço não encontrado.');
+
+    const existing = await tx.service.findMany({
+      where: { companyId, category: { not: null } },
+      select: { category: true },
+      distinct: ['category'],
+    });
+    const clash = existing
+      .map((s) => s.category!)
+      .find((c) => categoryKey(c) === categoryKey(name) && c !== input.from);
+    if (clash) {
+      throw new UserError(`Já existe a categoria "${clash}". Edite essa na lista.`);
+    }
+
+    if (input.from) {
+      await tx.service.updateMany({
+        where: { companyId, category: input.from, id: { notIn: ids } },
+        data: { category: null },
+      });
+    }
+    const moved = await tx.service.updateMany({
+      where: { companyId, id: { in: ids } },
+      data: { category: name },
+    });
+    return { name, count: moved.count };
+  });
+}
+
+/** Tira a categoria de todos os serviços dela (os serviços continuam). */
+export async function removeServiceCategory(companyId: string, name: string) {
+  const result = await prisma.service.updateMany({
+    where: { companyId, category: name },
+    data: { category: null },
+  });
+  return { count: result.count };
+}

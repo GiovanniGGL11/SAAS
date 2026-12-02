@@ -7,7 +7,7 @@ import type { UpgradeOffer } from '@/lib/billing/upgrade';
 
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ConciergeBellIcon, PlusIcon } from 'lucide-react';
+import { ConciergeBellIcon, PlusIcon, TagIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { unwrapResult } from '@/lib/action-result';
@@ -31,6 +31,7 @@ import { HowToButton } from '@/components/tutorial/tutorial-kit';
 import { PageHeader, Surface } from '@/components/layout/page';
 import { ListToolbar, SearchField, matchesSearch } from '@/components/layout/list-controls';
 import { ServiceDrawer } from '@/components/servicos/service-drawer';
+import { ServiceCategoriesDialog } from '@/components/servicos/service-categories-dialog';
 import { listServicesAction, setServiceActiveAction } from '@/server/actions/service-actions';
 import { formatCurrencyBRL } from '@/lib/serialize';
 import type { SerializedService } from '@/lib/serialize';
@@ -80,6 +81,7 @@ export function ServiceList({
   const [search, setSearch] = React.useState('');
   const [filter, setFilter] = React.useState<'active' | 'inactive' | 'all'>('active');
   const [category, setCategory] = React.useState<string>(ALL);
+  const [categoriesOpen, setCategoriesOpen] = React.useState<false | 'list' | 'new'>(false);
 
   const { data: services } = useQuery({
     queryKey: ['services'],
@@ -174,6 +176,10 @@ export function ServiceList({
         actions={
           <>
             <HowToButton href="/servicos/tutorial" />
+            <Button variant="outline" onClick={() => setCategoriesOpen('list')}>
+              <TagIcon className="size-4" />
+              Categorias
+            </Button>
             <Button onClick={openCreate}>
               <PlusIcon className="size-4" />
               Novo serviço
@@ -200,9 +206,9 @@ export function ServiceList({
         />
       </ListToolbar>
 
-      {categories.length > 0 && (
+      {services.length > 0 && (
         <div className="-mx-4 -mt-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-          {[ALL, ...categories].map((value) => (
+          {(categories.length > 0 ? [ALL, ...categories] : []).map((value) => (
             <button
               key={value}
               type="button"
@@ -217,6 +223,14 @@ export function ServiceList({
               {value === ALL ? 'Todas as categorias' : value}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setCategoriesOpen('new')}
+            className="text-system-blue border-system-blue/40 hover:bg-system-blue/[0.06] flex shrink-0 items-center gap-1 rounded-full border border-dashed px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors"
+          >
+            <PlusIcon className="size-3.5" />
+            {categories.length > 0 ? 'Nova categoria' : 'Criar categoria'}
+          </button>
         </div>
       )}
 
@@ -321,7 +335,18 @@ export function ServiceList({
         )}
       </Surface>
 
-      <ServiceDrawer open={drawerOpen} onOpenChange={setDrawerOpen} service={editingService} />
+      <ServiceDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        service={editingService}
+        categories={categories}
+      />
+      <ServiceCategoriesDialog
+        open={categoriesOpen !== false}
+        onOpenChange={(next) => !next && setCategoriesOpen(false)}
+        startNew={categoriesOpen === 'new'}
+        services={services}
+      />
     </div>
   );
 }
