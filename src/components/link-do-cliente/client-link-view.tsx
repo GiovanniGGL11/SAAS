@@ -37,7 +37,7 @@ const TABS = [
   { value: 'agendamento', label: 'Agendamento' },
   { value: 'servicos', label: 'Serviços no link' },
   { value: 'cadastro', label: 'Cadastro' },
-  { value: 'pagina', label: 'Página' },
+  { value: 'pagina', label: 'Endereço' },
   { value: 'pagamento', label: 'Pagamento' },
   { value: 'area', label: 'Área do cliente' },
   { value: 'avaliacoes', label: 'Avaliações' },
@@ -173,7 +173,9 @@ function Overview({ data, goTo }: { data: ClientLinkData; goTo: (t: ClientLinkTa
     label: string;
     hint: string;
     tab?: ClientLinkTab;
+    /** Ajuste fora desta tela: a linha inteira leva para lá. */
     href?: string;
+    hrefLabel?: string;
     optional?: boolean;
   }[] = [
     {
@@ -189,6 +191,7 @@ function Overview({ data, goTo }: { data: ClientLinkData; goTo: (t: ClientLinkTa
         ? `${data.withoutSchedule.join(', ')} ainda sem expediente: não aparece${data.withoutSchedule.length > 1 ? 'm' : ''} no link.`
         : 'Todos aparecem no link com os horários cadastrados.',
       href: '/profissionais',
+      hrefLabel: 'Ajustar em Profissionais',
     },
     {
       ok: visible > 0,
@@ -198,15 +201,16 @@ function Overview({ data, goTo }: { data: ClientLinkData; goTo: (t: ClientLinkTa
     },
     {
       ok: Boolean(p.street && p.city),
-      label: 'Endereço na página',
+      label: 'Endereço no link',
       hint: 'O cliente vê onde fica e abre o mapa com um toque.',
       tab: 'pagina',
     },
     {
       ok: data.hasLogo,
       label: 'Logo da empresa',
-      hint: 'Aparece no topo da página de agendamento.',
-      tab: 'pagina',
+      hint: 'Aparece no topo da página de agendamento. É a foto da organização.',
+      href: '/configuracoes?ver=organizacao',
+      hrefLabel: 'Enviar em Configurações › Organização e membros',
     },
     {
       ok: Boolean(p.cancellationPolicy?.trim()),
@@ -246,16 +250,9 @@ function Overview({ data, goTo }: { data: ClientLinkData; goTo: (t: ClientLinkTa
           </span>
         </div>
         <ul className="flex flex-col gap-1">
-          {checks.map((c) => (
-            <li key={c.label}>
-              <button
-                type="button"
-                onClick={() => (c.tab ? goTo(c.tab) : undefined)}
-                className={cn(
-                  'hover:bg-foreground/[0.04] flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left',
-                  !c.tab && 'cursor-default',
-                )}
-              >
+          {checks.map((c) => {
+            const body = (
+              <>
                 {c.ok ? (
                   <CheckCircle2Icon className="text-system-green mt-0.5 size-5 shrink-0" />
                 ) : (
@@ -271,15 +268,32 @@ function Overview({ data, goTo }: { data: ClientLinkData; goTo: (t: ClientLinkTa
                     )}
                   </span>
                   <span className="text-label-secondary text-[12px]">{c.hint}</span>
-                  {c.href && !c.ok && (
-                    <Link href={c.href} className="text-system-blue text-[12px] hover:underline">
-                      Ajustar em Profissionais
-                    </Link>
+                  {c.href && c.hrefLabel && !c.ok && (
+                    <span className="text-system-blue text-[12px]">{c.hrefLabel}</span>
                   )}
                 </span>
-              </button>
-            </li>
-          ))}
+              </>
+            );
+            const row =
+              'hover:bg-foreground/[0.04] flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left';
+            return (
+              <li key={c.label}>
+                {c.href ? (
+                  <Link href={c.href} className={row}>
+                    {body}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => (c.tab ? goTo(c.tab) : undefined)}
+                    className={cn(row, !c.tab && 'cursor-default')}
+                  >
+                    {body}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
         <p className="text-label-secondary border-foreground/[0.06] border-t pt-3 text-[12px]">
           Horários {STEP_LABEL[data.slotStep] ?? 'a cada 15 min'}, com{' '}

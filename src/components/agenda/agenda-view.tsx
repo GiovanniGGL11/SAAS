@@ -16,6 +16,7 @@ import {
 } from '@/components/agenda/calendar-grid';
 import { AgendaToolbar, type AgendaViewMode } from '@/components/agenda/agenda-toolbar';
 import { AgendaSidebar, type ColorMode } from '@/components/agenda/agenda-sidebar';
+import { GoogleCalendarCard } from '@/components/agenda/google-calendar-card';
 import { WaitlistOfferProvider } from '@/components/agenda/waitlist-offer';
 import { MonthView, monthGridRange } from '@/components/agenda/month-view';
 import { AppointmentCard } from '@/components/agenda/appointment-card';
@@ -422,7 +423,7 @@ export function AgendaView({
             caption:
               count === 0 && occupancy === null
                 ? 'Agenda livre'
-                : `${count} agend.${occupancy !== null ? ` · ${occupancy}% ocupado` : ''}`,
+                : `${count} agend.${occupancy !== null ? ` · ${occupancy}%` : ''}`,
             occupancy,
           };
         })
@@ -663,7 +664,7 @@ export function AgendaView({
               <DrawerTitle>Calendário e filtros</DrawerTitle>
             </DrawerHeader>
             <div className="overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-              <AgendaSidebar {...sidebarProps} showCreate={false} className="w-full" />
+              <AgendaSidebar {...sidebarProps} showCreate={false} wide className="w-full" />
             </div>
           </DrawerContent>
         </Drawer>
@@ -687,38 +688,46 @@ export function AgendaView({
             onOpenFilters={() => setFiltersOpen(true)}
             activeFilterCount={activeFilterCount}
             onShowShortcuts={() => setShowShortcuts(true)}
+            googleSlot={<GoogleCalendarCard variant="chip" professionals={professionals} />}
           />
 
-          {/* No celular a coluna esquerda some: os profissionais viram chips para mostrar/esconder. */}
-          {professionals.length > 1 && (
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
-              {professionals.map((professional) => {
-                const visible = !hiddenProfessionalIds.has(professional.id);
-                return (
-                  <button
-                    key={professional.id}
-                    type="button"
-                    aria-pressed={visible}
-                    onClick={() => {
-                      const next = new Set(hiddenProfessionalIds);
-                      if (next.has(professional.id)) next.delete(professional.id);
-                      else next.add(professional.id);
-                      setHidden(next);
-                    }}
-                    className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 transition-colors"
-                    style={{
-                      backgroundColor: visible ? professional.color : 'transparent',
-                      color: visible ? 'white' : undefined,
-                      borderColor: professional.color,
-                      boxShadow: `inset 0 0 0 1px ${professional.color}`,
-                    }}
-                  >
-                    {professional.name}
-                  </button>
-                );
-              })}
+          {/* No celular a coluna esquerda some: o Google Agenda abre a fila e os profissionais viram
+              chips para mostrar/esconder. */}
+          <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
+            <div className="shrink-0">
+              <GoogleCalendarCard variant="chip" professionals={professionals} />
             </div>
-          )}
+            {professionals.length > 1 && (
+              <>
+                <span className="bg-foreground/15 mx-0.5 h-5 w-px shrink-0" aria-hidden />
+                {professionals.map((professional) => {
+                  const visible = !hiddenProfessionalIds.has(professional.id);
+                  return (
+                    <button
+                      key={professional.id}
+                      type="button"
+                      aria-pressed={visible}
+                      onClick={() => {
+                        const next = new Set(hiddenProfessionalIds);
+                        if (next.has(professional.id)) next.delete(professional.id);
+                        else next.add(professional.id);
+                        setHidden(next);
+                      }}
+                      className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 transition-colors"
+                      style={{
+                        backgroundColor: visible ? professional.color : 'transparent',
+                        color: visible ? 'white' : undefined,
+                        borderColor: professional.color,
+                        boxShadow: `inset 0 0 0 1px ${professional.color}`,
+                      }}
+                    >
+                      {professional.name}
+                    </button>
+                  );
+                })}
+              </>
+            )}
+          </div>
 
           {view === 'day' && professionals.length > 1 && (
             <SegmentedControl
@@ -972,7 +981,12 @@ function AgendaStats({
     /** Rótulo curto no celular. */
     short?: string;
   }[] = [
-    { label: 'Agendamentos', value: String(active.length), dot: 'bg-system-blue' },
+    {
+      label: 'Agendamentos',
+      short: 'Agendados',
+      value: String(active.length),
+      dot: 'bg-system-blue',
+    },
     {
       label: 'Pacote ou assinatura',
       short: 'Com pacote',

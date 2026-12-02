@@ -34,9 +34,9 @@ const RETURN_MESSAGES: Record<string, { ok: boolean; text: string }> = {
 const STATUS_KEY = ['google-calendar-status'];
 
 /**
- * Entry to opt in to mirroring your professionals' appointments to Google. `row` is the card in the
- * agenda sidebar; `chip` is the pill shown under the agenda toolbar on phones, where the sidebar
- * lives inside the filters sheet.
+ * Entry to opt in to mirroring your professionals' appointments to Google. `chip` is the pill on the
+ * agenda itself: in the toolbar on desktop and leading the chip row on phones. `row` is the
+ * larger card layout.
  */
 export function GoogleCalendarCard({
   professionals,
@@ -123,7 +123,7 @@ export function GoogleCalendarCard({
           type="button"
           onClick={openDialog}
           aria-label={`Google Agenda: ${hint}`}
-          className="bg-foreground/[0.05] active:bg-foreground/[0.1] flex w-fit items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-[13px] font-medium transition-colors"
+          className="bg-foreground/[0.05] hover:bg-foreground/[0.08] active:bg-foreground/[0.1] flex w-fit items-center gap-2 rounded-full py-1 pr-3.5 pl-1 text-[13px] font-medium whitespace-nowrap transition-colors"
         >
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
             <GoogleIcon />
@@ -136,7 +136,8 @@ export function GoogleCalendarCard({
             )}
           >
             {connected && <span className="bg-system-green inline-block size-1.5 rounded-full" />}
-            {hint}
+            {/* Conectado, no celular basta a bolinha verde: sobra espaço para os profissionais. */}
+            <span className={cn(connected && 'max-sm:sr-only')}>{hint}</span>
           </span>
         </button>
       ) : (

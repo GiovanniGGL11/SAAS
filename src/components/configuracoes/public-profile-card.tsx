@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2Icon } from 'lucide-react';
 import { toast } from 'sonner';
+import Link from 'next/link';
 
 import { formatCep, lookupCep } from '@/lib/address';
 import { unwrapResult } from '@/lib/action-result';
@@ -112,8 +113,12 @@ export function PublicProfileCard({
         <p className="text-label-secondary text-[13px]">
           O que seus clientes veem no link público, além dos horários.{' '}
           {hasLogo
-            ? 'A logo é a foto da organização (em Organização e membros, abaixo).'
-            : 'Para mostrar sua logo, envie a foto da organização em Organização e membros, abaixo.'}
+            ? 'A logo é a foto da organização, em '
+            : 'Para mostrar sua logo, envie a foto da organização em '}
+          <Link href="/configuracoes?ver=organizacao" className="text-system-blue hover:underline">
+            Configurações › Organização e membros
+          </Link>
+          .
         </p>
       </div>
 
