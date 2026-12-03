@@ -6,7 +6,6 @@ import { ptBR } from 'react-day-picker/locale';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { GoogleCalendarCard } from '@/components/agenda/google-calendar-card';
 import { WaitlistCard } from '@/components/agenda/waitlist-card';
 import { RemindersCard } from '@/components/agenda/reminders-card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -50,7 +49,7 @@ export function AgendaSidebar({
   statusFilter,
   onStatusFilterChange,
   showCreate = true,
-  showGoogle = true,
+  wide = false,
   className,
 }: {
   anchorDate: CalendarDate;
@@ -69,8 +68,8 @@ export function AgendaSidebar({
   onStatusFilterChange: (value: string | undefined) => void;
   /** The phone toolbar has its own Criar button, so the filters sheet hides this one. */
   showCreate?: boolean;
-  /** On phones the Google Agenda pill sits under the toolbar, so the sheet hides the card. */
-  showGoogle?: boolean;
+  /** Na gaveta do celular o minicalendário ocupa a largura toda. */
+  wide?: boolean;
   className?: string;
 }) {
   const selected = new Date(anchorDate.year, anchorDate.month - 1, anchorDate.day);
@@ -103,7 +102,11 @@ export function AgendaSidebar({
               day: date.getDate(),
             });
         }}
-        className="-mx-2 bg-transparent p-0"
+        className={cn(
+          'bg-transparent p-0',
+          // O DayPicker já põe w-fit na raiz; aqui ele precisa vencer.
+          wide ? 'w-full! [--cell-size:--spacing(10)]' : '-mx-2',
+        )}
       />
 
       <section className="flex flex-col gap-1">
@@ -217,8 +220,6 @@ export function AgendaSidebar({
       />
 
       <RemindersCard />
-
-      {showGoogle && <GoogleCalendarCard professionals={professionals} />}
     </aside>
   );
 }

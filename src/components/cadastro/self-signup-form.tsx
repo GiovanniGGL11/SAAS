@@ -6,7 +6,7 @@ import { CheckCircle2Icon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { unwrapResult } from '@/lib/action-result';
-import { formatCep, lookupCep } from '@/lib/address';
+import { addressFromCep, formatCep, lookupCep } from '@/lib/address';
 import { withNetworkRetry } from '@/lib/network-retry';
 import type { SignupConfig, SignupFieldKey } from '@/lib/self-signup';
 import { Button } from '@/components/ui/button';
@@ -129,13 +129,8 @@ export function SelfSignupForm({
     try {
       const found = await lookupCep(raw);
       if (found) {
-        setValues((v) => ({
-          ...v,
-          street: v.street || found.street,
-          district: v.district || found.district,
-          city: v.city || found.city,
-          state: v.state || found.state,
-        }));
+        // O CEP manda: trocar o CEP troca o endereço.
+        setValues((v) => ({ ...v, ...addressFromCep(v, found) }));
       }
     } catch {
       // Sem internet ou ViaCEP fora do ar: a pessoa digita.

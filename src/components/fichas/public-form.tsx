@@ -88,8 +88,12 @@ export function PublicForm({
       <div className="flex w-full max-w-xl flex-col gap-5">
         <header className="flex items-center gap-3">
           {logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- logo externa do Clerk
-            <img src={logoUrl} alt="" className="size-11 rounded-xl object-cover" />
+            // eslint-disable-next-line @next/next/no-img-element -- logo do Clerk ou link assinado
+            <img
+              src={logoUrl}
+              alt=""
+              className="bg-background size-11 shrink-0 rounded-xl object-contain"
+            />
           )}
           <div className="min-w-0">
             <div className="text-label-secondary truncate text-[13px]">{companyName}</div>

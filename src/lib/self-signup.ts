@@ -122,6 +122,8 @@ export function validateSignup(
   const street = address ? clean(input.street) : null;
   const city = address ? clean(input.city, 120) : null;
   need('address', Boolean(street && city), 'Informe pelo menos rua e cidade.');
+  const zipDigits = address ? (input.zipCode ?? '').replace(/\D/g, '') : '';
+  if (zipDigits && zipDigits.length !== 8) errors.address = 'O CEP tem 8 números.';
 
   const notes = want('notes') ? clean(input.notes, 1000) : null;
   need('notes', Boolean(notes), 'Preencha as observações.');
@@ -134,7 +136,7 @@ export function validateSignup(
       email,
       birthDate,
       cpf: cpfDigits,
-      zipCode: address ? (input.zipCode ?? '').replace(/\D/g, '').slice(0, 8) || null : null,
+      zipCode: zipDigits.slice(0, 8) || null,
       street,
       number: address ? clean(input.number, 20) : null,
       complement: address ? clean(input.complement, 80) : null,

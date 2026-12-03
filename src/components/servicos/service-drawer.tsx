@@ -54,10 +54,13 @@ export function ServiceDrawer({
   open,
   onOpenChange,
   service,
+  categories = [],
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   service?: SerializedService | null;
+  /** Categorias já usadas: o campo sugere enquanto digita (ou cria uma nova). */
+  categories?: string[];
 }) {
   const queryClient = useQueryClient();
   const isEdit = !!service;
@@ -188,8 +191,18 @@ export function ServiceDrawer({
                 <FormItem>
                   <FormLabel>Categoria (opcional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex: Consultas, Pacotes, Avançados..." {...field} />
+                    <Input
+                      placeholder="Ex: Consultas, Pacotes, Avançados..."
+                      list="service-category-options"
+                      autoComplete="off"
+                      {...field}
+                    />
                   </FormControl>
+                  <datalist id="service-category-options">
+                    {categories.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
                   <FormMessage />
                 </FormItem>
               )}

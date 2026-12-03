@@ -5,6 +5,7 @@ import { Prisma } from '@/generated/prisma/client';
 import type {
   FormEntryStatus,
   FormFiller,
+  FormLogoMode,
   FormRenewal,
   FormRequirement,
   FormType,
@@ -34,6 +35,7 @@ import {
   STARTER_TEMPLATES,
 } from '@/lib/forms/starter';
 import { entryInScope, requireAccess, type FormAccess } from '@/server/data/form-permissions';
+import { removePhotos } from '@/server/storage/supabase';
 
 /*
   Fichas e formulários. Regras que atravessam o arquivo:
@@ -64,7 +66,32 @@ export type TemplateInput = {
   requirement: FormRequirement;
   schema: unknown;
   serviceIds: string[];
+  /** Sem valor, a logo do modelo não muda (na criação fica a da empresa). */
+  logoMode?: FormLogoMode;
+  logoPath?: string | null;
 };
+
+/** Pasta das logos próprias de fichas, dentro do armazenamento privado da empresa. */
+export const formLogoFolder = (companyId: string) => `${companyId}/form-logos/`;
+
+/** Escolha de logo validada: a logo própria precisa ser um arquivo enviado por esta empresa. */
+function logoFields(companyId: string, input: TemplateInput) {
+  if (!input.logoMode) return undefined;
+  if (input.logoMode !== 'CUSTOM') return { logoMode: input.logoMode, logoPath: null };
+  const path = input.logoPath ?? '';
+  const valid =
+    path.startsWith(formLogoFolder(companyId)) &&
+    /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path.slice(formLogoFolder(companyId).length));
+  if (!valid) throw new UserError('Envie a imagem da logo ou escolha outra opção de logo.');
+  return { logoMode: 'CUSTOM' as const, logoPath: path };
+}
+
+/** Apaga a logo antiga, se nenhum modelo (uma cópia, por exemplo) ainda usa o arquivo. */
+async function dropUnusedLogo(companyId: string, path: string | null) {
+  if (!path) return;
+  const inUse = await prisma.formTemplate.count({ where: { companyId, logoPath: path } });
+  if (inUse === 0) await removePhotos([path]);
+}
 
 /** JSON com chaves em ordem: o Postgres reordena as chaves do jsonb, e a comparação não pode cair nisso. */
 function stableStringify(value: unknown): string {
@@ -121,7 +148,9 @@ export async function saveTemplate(
     throw new UserError('Informe depois de quantos dias a ficha deve ser pedida de novo.');
   }
   const fields = versionFields(input, schema);
-  return txRun(async (tx) => {
+  const logo = logoFields(companyId, input);
+  let previousLogo: string | null = null;
+  const result = await txRun(async (tx) => {
     const serviceIds = await assertServices(tx, companyId, input.serviceIds);
     if (!id) {
       const template = await tx.formTemplate.create({
@@ -129,6 +158,7 @@ export async function saveTemplate(
           companyId,
           name: fields.name,
           type: input.type,
+          ...logo,
           createdByUserId: userId,
           versions: { create: { companyId, version: 1, ...fields, createdByUserId: userId } },
           services: { create: serviceIds.map((serviceId) => ({ serviceId, companyId })) },
@@ -175,8 +205,9 @@ export async function saveTemplate(
     }
     await tx.formTemplate.update({
       where: { id },
-      data: { name: fields.name, type: input.type, currentVersion: version },
+      data: { name: fields.name, type: input.type, currentVersion: version, ...logo },
     });
+    if (logo && template.logoPath !== logo.logoPath) previousLogo = template.logoPath;
     await tx.formTemplateService.deleteMany({ where: { templateId: id } });
     if (serviceIds.length) {
       await tx.formTemplateService.createMany({
@@ -196,6 +227,10 @@ export async function saveTemplate(
     );
     return { id, version, newVersion: changed };
   });
+  await dropUnusedLogo(companyId, previousLogo).catch((error) =>
+    console.error('[forms] apagar logo antiga', error),
+  );
+  return result;
 }
 
 export async function listTemplates(companyId: string, filter?: { includeArchived?: boolean }) {
@@ -256,6 +291,8 @@ export async function getTemplate(companyId: string, id: string, version?: numbe
     requirement: v.requirement,
     schema: v.schema as unknown as FormSchema,
     serviceIds: template.services.map((s) => s.serviceId),
+    logoMode: template.logoMode,
+    logoPath: template.logoPath,
   };
 }
 
@@ -1020,7 +1057,7 @@ async function resolveToken(db: Db, token: string) {
         include: {
           version: true,
           client: { select: { name: true } },
-          template: { select: { name: true, status: true } },
+          template: { select: { name: true, status: true, logoMode: true, logoPath: true } },
         },
       },
     },
@@ -1070,6 +1107,8 @@ export async function getPublicForm(token: string) {
     privacyNotice: company?.formsPrivacyNotice ?? null,
     clientFirstName: entry.client.name.split(' ')[0],
     formName: entry.template.name,
+    logoMode: entry.template.logoMode,
+    logoPath: entry.template.logoPath,
     instructions: entry.version.instructions,
     schema: { sections: sectionsFor(schema, 'client') },
     // Só o rascunho digitado neste próprio link volta para a tela. Respostas de fichas anteriores

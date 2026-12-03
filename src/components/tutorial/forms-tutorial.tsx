@@ -59,6 +59,12 @@ export function FormsTutorial() {
               paciente. Em &quot;sim ou não&quot;, só quando a resposta é Sim.
             </>,
             <>
+              Em <strong>Logo na ficha</strong>, escolha o que aparece no topo da ficha do cliente:
+              a <strong>logo da empresa</strong> (a mesma do link de agendamento), uma{' '}
+              <strong>outra logo</strong> enviada só para esta ficha (PNG, JPG ou WebP, até 2 MB) ou{' '}
+              <strong>sem logo</strong>.
+            </>,
+            <>
               Confira na <strong>Prévia</strong> (celular ou computador, visão do cliente ou da
               equipe) e clique em <strong>Salvar modelo</strong>.
             </>,

@@ -10,6 +10,8 @@ import { requireCompanyAdmin, requireCurrentCompany } from '@/server/auth/requir
 import {
   createService,
   listAllServices,
+  removeServiceCategory,
+  saveServiceCategory,
   setServiceActive,
   updateService,
 } from '@/server/data/services';
@@ -157,5 +159,46 @@ export async function setServicePublicVisibleAction(input: unknown) {
       metadata: { source: 'app', publicVisible: parsed.publicVisible },
     });
     return { publicVisible: parsed.publicVisible };
+  });
+}
+
+/** Cria, renomeia ou muda os serviços de uma categoria. */
+export async function saveServiceCategoryAction(input: unknown) {
+  return toActionResult(async () => {
+    const parsed = z
+      .object({
+        from: z.string().max(100).nullable(),
+        name: z.string().max(200),
+        serviceIds: z.array(z.string().min(1).max(64)).max(500),
+      })
+      .parse(input);
+    const { userId, company } = await requireCompanyAdmin();
+    const saved = await saveServiceCategory(company.id, parsed);
+    await recordAuditLog({
+      companyId: company.id,
+      entityType: 'ServiceCategory',
+      entityId: saved.name,
+      action: parsed.from ? 'updated' : 'created',
+      userId,
+      metadata: { from: parsed.from, name: saved.name, services: saved.count },
+    });
+    return saved;
+  });
+}
+
+export async function removeServiceCategoryAction(input: unknown) {
+  return toActionResult(async () => {
+    const { name } = z.object({ name: z.string().min(1).max(100) }).parse(input);
+    const { userId, company } = await requireCompanyAdmin();
+    const removed = await removeServiceCategory(company.id, name);
+    await recordAuditLog({
+      companyId: company.id,
+      entityType: 'ServiceCategory',
+      entityId: name,
+      action: 'deleted',
+      userId,
+      metadata: { name, services: removed.count },
+    });
+    return removed;
   });
 }

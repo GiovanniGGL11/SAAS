@@ -32,7 +32,7 @@ export type GridColumn = {
   sublabel?: string;
   date: CalendarDate;
   accentColor?: string;
-  /** Linha de apoio no cabeçalho do profissional ("5 agend. · 80% ocupado"). */
+  /** Linha de apoio no cabeçalho do profissional ("5 agend. · 80%", a parte do expediente já marcada). */
   caption?: string;
   /** Foto do profissional (visão Dia); sem foto, as iniciais. */
   avatarUrl?: string | null;

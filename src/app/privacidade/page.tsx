@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacidadePage() {
   return (
-    <LegalPage title="Política de privacidade" updated="15 de outubro de 2026">
+    <LegalPage title="Política de privacidade" updated="2 de dezembro de 2026">
       <p>
         Esta política explica como o Atendafy trata dados pessoais, nos termos da Lei Geral de
         Proteção de Dados (Lei nº 13.709/2018 — LGPD). Ela vale para quem usa o sistema (donos e
@@ -70,7 +70,7 @@ export default function PrivacidadePage() {
           'Clerk — login e gestão de contas.',
           'Supabase (Amazon Web Services) — banco de dados.',
           'Vercel — hospedagem da aplicação.',
-          'Google — Google Agenda, quando o estabelecimento conecta, e assistente com IA, quando usado.',
+          'Google — login com o Google, Google Agenda quando você conecta (veja o item 5) e assistente com IA, quando usado.',
           'Resend — envio de e-mails, quando configurado.',
           'Z-API — envio de mensagens pelo WhatsApp do próprio estabelecimento, quando configurado.',
         ]}
@@ -81,7 +81,57 @@ export default function PrivacidadePage() {
         compatíveis. Não vendemos dados pessoais.
       </p>
 
-      <H2>5. Segurança</H2>
+      <H2>5. Dados da sua conta Google</H2>
+      <p>
+        Quando você entra com o Google ou conecta o Google Agenda, o Atendafy recebe alguns dados da
+        sua conta Google, sempre com a sua autorização na tela do Google:
+      </p>
+      <List
+        items={[
+          <>
+            <strong>Entrar com o Google:</strong> nome, e-mail e foto do perfil, usados só para
+            criar e identificar a sua conta no Atendafy.
+          </>,
+          <>
+            <strong>Google Agenda:</strong> o e-mail da conta conectada e a permissão para criar,
+            alterar e apagar eventos (escopo <code>calendar.events</code>). Usamos essa permissão
+            apenas para copiar para o seu calendário os agendamentos dos profissionais que você
+            escolher e mantê-los em dia quando forem remarcados ou cancelados. Cada evento traz o
+            serviço, o cliente, o telefone, o profissional, o valor e as observações do agendamento.
+          </>,
+        ]}
+      />
+      <List
+        items={[
+          'Não lemos os outros eventos nem as outras agendas da sua conta, nem as suas configurações.',
+          'Guardamos só o necessário para a sincronização: uma autorização de acesso, cifrada, e a referência de cada evento que criamos.',
+          'Os dados recebidos do Google não são vendidos, não são usados para publicidade e não são usados para treinar modelos de inteligência artificial. Eles só são compartilhados com os fornecedores do item 4, para operar o serviço, ou quando a lei exigir.',
+          <>
+            Você pode desconectar quando quiser, na Agenda › Google Agenda › Desconectar, ou em{' '}
+            <a
+              href="https://myaccount.google.com/permissions"
+              className="text-system-blue hover:underline"
+            >
+              myaccount.google.com/permissions
+            </a>
+            . Ao desconectar, apagamos a autorização guardada. Os eventos já criados continuam no
+            seu calendário, e você pode apagá-los por lá.
+          </>,
+        ]}
+      />
+      <p>
+        O uso e a transferência para qualquer outro aplicativo das informações recebidas das APIs do
+        Google seguem a{' '}
+        <a
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          className="text-system-blue hover:underline"
+        >
+          Política de Dados do Usuário dos Serviços de API do Google
+        </a>
+        , incluindo os requisitos de Uso Limitado.
+      </p>
+
+      <H2>6. Segurança</H2>
       <List
         items={[
           'Conexões criptografadas (HTTPS) e credenciais de integrações guardadas cifradas.',
@@ -91,14 +141,14 @@ export default function PrivacidadePage() {
         ]}
       />
 
-      <H2>6. Por quanto tempo guardamos</H2>
+      <H2>7. Por quanto tempo guardamos</H2>
       <p>
         Enquanto a conta do estabelecimento estiver ativa e, depois, pelo tempo necessário para
         cumprir obrigações legais (por exemplo, fiscais) ou resolver disputas. O estabelecimento
         pode pedir a exclusão dos dados ao encerrar o uso.
       </p>
 
-      <H2>7. Seus direitos</H2>
+      <H2>8. Seus direitos</H2>
       <p>
         O titular pode pedir confirmação de tratamento, acesso, correção, anonimização,
         portabilidade, exclusão, informação sobre compartilhamento e revogação de consentimento
@@ -111,13 +161,13 @@ export default function PrivacidadePage() {
         ]}
       />
 
-      <H2>8. Cookies</H2>
+      <H2>9. Cookies</H2>
       <p>
         Usamos apenas cookies e armazenamento local necessários para manter você conectado e lembrar
         preferências (como o tema claro ou escuro). Não usamos cookies de publicidade.
       </p>
 
-      <H2>9. Mudanças</H2>
+      <H2>10. Mudanças</H2>
       <p>
         Esta política pode ser atualizada. Mudanças relevantes serão avisadas no sistema. A data no
         topo indica a versão vigente.

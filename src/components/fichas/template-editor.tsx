@@ -12,6 +12,8 @@ import {
   CopyIcon,
   EyeIcon,
   GripVerticalIcon,
+  ImageIcon,
+  Loader2Icon,
   PlusIcon,
   Trash2Icon,
 } from 'lucide-react';
@@ -68,7 +70,15 @@ export type TemplateDraft = {
   schema: FormSchema;
   currentVersion: number;
   archived: boolean;
+  /** Logo no topo da ficha do cliente: a da empresa, uma própria ou nenhuma. */
+  logoMode: 'COMPANY' | 'CUSTOM' | 'NONE';
+  logoPath: string | null;
+  /** Link temporário da logo própria, só para mostrar na tela. */
+  logoUrl: string | null;
 };
+
+/** Empresa como aparece no topo da ficha do cliente. */
+export type FormBrand = { companyName: string; companyLogoUrl: string | null };
 
 const isChoice = (t: QuestionType) =>
   t === 'yes_no' || t === 'single_choice' || t === 'multi_choice';
@@ -92,9 +102,11 @@ function blankQuestion(): Question {
 export function TemplateEditor({
   initial,
   services,
+  brand,
 }: {
   initial: TemplateDraft;
   services: { id: string; name: string }[];
+  brand: FormBrand;
 }) {
   const router = useRouter();
   const [draft, setDraft] = React.useState(initial);
@@ -149,6 +161,8 @@ export function TemplateEditor({
         requirement: draft.requirement,
         schema: draft.schema,
         serviceIds: draft.serviceIds,
+        logoMode: draft.logoMode,
+        logoPath: draft.logoMode === 'CUSTOM' ? draft.logoPath : null,
       }).then(unwrapResult),
     onSuccess: (result) => {
       setDirty(false);
@@ -167,6 +181,11 @@ export function TemplateEditor({
     if (!draft.name.trim()) {
       toast.error('Informe o nome do modelo.');
       document.getElementById('tpl-name')?.focus();
+      return;
+    }
+    if (draft.logoMode === 'CUSTOM' && !draft.logoPath) {
+      toast.error('Envie a imagem da logo ou escolha outra opção de logo.');
+      document.getElementById('tpl-logo')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
     const check = formSchemaValidator.safeParse(draft.schema);
@@ -265,7 +284,7 @@ export function TemplateEditor({
         </nav>
 
         <div className="flex min-w-0 flex-col gap-5">
-          <Settings draft={draft} update={update} services={services} />
+          <Settings draft={draft} update={update} services={services} brand={brand} />
 
           {draft.schema.sections.map((section, si) => (
             <section
@@ -564,7 +583,7 @@ export function TemplateEditor({
         </div>
       </div>
 
-      <PreviewDialog open={preview} onOpenChange={setPreview} draft={draft} />
+      <PreviewDialog open={preview} onOpenChange={setPreview} draft={draft} brand={brand} />
     </div>
   );
 }
@@ -599,10 +618,12 @@ function Settings({
   draft,
   update,
   services,
+  brand,
 }: {
   draft: TemplateDraft;
   update: (patch: Partial<TemplateDraft>) => void;
   services: { id: string; name: string }[];
+  brand: FormBrand;
 }) {
   return (
     <section
@@ -729,6 +750,7 @@ function Settings({
           />
         </Field>
       )}
+      <LogoPicker draft={draft} update={update} brand={brand} />
       <Field label="Serviços que pedem esta ficha">
         {services.length === 0 ? (
           <p className="text-label-secondary text-[13px]">Nenhum serviço cadastrado.</p>
@@ -766,6 +788,137 @@ function Settings({
         </p>
       </Field>
     </section>
+  );
+}
+
+/** A logo do topo da ficha que o cliente abre. A imagem própria sobe na hora e vale ao salvar. */
+function LogoPicker({
+  draft,
+  update,
+  brand,
+}: {
+  draft: TemplateDraft;
+  update: (patch: Partial<TemplateDraft>) => void;
+  brand: FormBrand;
+}) {
+  const input = React.useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = React.useState(false);
+
+  async function upload(file: File) {
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('A logo passa de 2 MB. Envie uma imagem menor.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const res = await fetch('/api/fichas/logo', { method: 'POST', body });
+      const data = (await res.json().catch(() => ({}))) as {
+        path?: string;
+        url?: string | null;
+        error?: string;
+      };
+      if (!res.ok || !data.path) throw new Error(data.error ?? 'Não foi possível enviar a logo.');
+      update({ logoMode: 'CUSTOM', logoPath: data.path, logoUrl: data.url ?? null });
+      toast.success('Logo enviada. Salve o modelo para usar.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível enviar a logo.');
+    } finally {
+      setUploading(false);
+      if (input.current) input.current.value = '';
+    }
+  }
+
+  const shown =
+    draft.logoMode === 'COMPANY'
+      ? brand.companyLogoUrl
+      : draft.logoMode === 'CUSTOM'
+        ? draft.logoUrl
+        : null;
+
+  return (
+    <div id="tpl-logo" className="flex scroll-mt-24 flex-col gap-1.5">
+      <span className="text-[13px] font-medium">Logo na ficha</span>
+      <SegmentedControl
+        size="sm"
+        className="self-start"
+        value={draft.logoMode}
+        onValueChange={(logoMode) => update({ logoMode })}
+        options={[
+          { value: 'COMPANY', label: 'Logo da empresa' },
+          { value: 'CUSTOM', label: 'Outra logo' },
+          { value: 'NONE', label: 'Sem logo' },
+        ]}
+      />
+      <div className="bg-background ring-foreground/[0.06] mt-1 flex items-center gap-3 rounded-2xl p-3 ring-1">
+        <span className="bg-tile flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+          {shown ? (
+            // eslint-disable-next-line @next/next/no-img-element -- logo do Clerk ou link assinado
+            <img src={shown} alt="Logo da ficha" className="size-full object-contain" />
+          ) : (
+            <ImageIcon className="text-label-secondary/60 size-6" />
+          )}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-[12px]">
+          {draft.logoMode === 'COMPANY' &&
+            (brand.companyLogoUrl ? (
+              <p className="text-label-secondary">
+                A mesma logo do link de agendamento (a foto da organização).
+              </p>
+            ) : (
+              <p className="text-label-secondary">
+                Sua empresa ainda não tem logo. Envie a foto da organização em{' '}
+                <Link
+                  href="/configuracoes?ver=organizacao"
+                  className="text-system-blue hover:underline"
+                >
+                  Configurações › Organização e membros
+                </Link>{' '}
+                ou escolha <strong>Outra logo</strong>.
+              </p>
+            ))}
+          {draft.logoMode === 'CUSTOM' && (
+            <>
+              <p className="text-label-secondary">
+                {draft.logoPath
+                  ? 'Só esta ficha usa esta logo.'
+                  : 'Envie uma imagem só para esta ficha. PNG, JPG ou WebP, até 2 MB.'}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="self-start"
+                disabled={uploading}
+                onClick={() => input.current?.click()}
+              >
+                {uploading ? <Loader2Icon className="animate-spin" /> : <ImageIcon />}
+                {uploading ? 'Enviando…' : draft.logoPath ? 'Trocar imagem' : 'Enviar imagem'}
+              </Button>
+              <input
+                ref={input}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void upload(file);
+                }}
+              />
+            </>
+          )}
+          {draft.logoMode === 'NONE' && (
+            <p className="text-label-secondary">
+              O topo da ficha mostra só o nome da empresa e o nome da ficha.
+            </p>
+          )}
+        </div>
+      </div>
+      <p className="text-label-secondary text-[12px] leading-snug">
+        Aparece no topo da ficha que o cliente abre pelo link.
+      </p>
+    </div>
   );
 }
 
@@ -939,11 +1092,19 @@ function PreviewDialog({
   open,
   onOpenChange,
   draft,
+  brand,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   draft: TemplateDraft;
+  brand: FormBrand;
 }) {
+  const logo =
+    draft.logoMode === 'COMPANY'
+      ? brand.companyLogoUrl
+      : draft.logoMode === 'CUSTOM'
+        ? draft.logoUrl
+        : null;
   const [device, setDevice] = React.useState<'mobile' | 'desktop'>('mobile');
   const [audience, setAudience] = React.useState<'client' | 'staff'>('client');
   const [answers, setAnswers] = React.useState<Record<string, unknown>>({});
@@ -983,6 +1144,23 @@ function PreviewDialog({
             device === 'mobile' ? 'max-w-[390px]' : 'max-w-none',
           )}
         >
+          {/* Topo como na ficha do cliente: logo, empresa e nome da ficha. */}
+          <div className="mb-4 flex items-center gap-3">
+            {logo && (
+              // eslint-disable-next-line @next/next/no-img-element -- logo do Clerk ou link assinado
+              <img
+                src={logo}
+                alt=""
+                className="bg-background size-11 shrink-0 rounded-xl object-contain"
+              />
+            )}
+            <div className="min-w-0">
+              <div className="text-label-secondary truncate text-[13px]">{brand.companyName}</div>
+              <div className="text-[18px] leading-tight font-bold">
+                {draft.name || 'Modelo sem nome'}
+              </div>
+            </div>
+          </div>
           {draft.instructions && (
             <p className="text-label-secondary mb-4 text-[13px] whitespace-pre-wrap">
               {draft.instructions}

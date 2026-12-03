@@ -16,6 +16,7 @@ import { MedicalRecordsCard } from '@/components/configuracoes/medical-records-c
 import { PageHeader } from '@/components/layout/page';
 import { HowToButton } from '@/components/tutorial/tutorial-kit';
 import { OpenDemoCard } from '@/components/demo/demo-controls';
+import { ScrollToSection } from '@/components/configuracoes/scroll-to-section';
 
 export default async function ConfiguracoesPage() {
   const { company } = await requireAdminPage();
@@ -64,10 +65,14 @@ export default async function ConfiguracoesPage() {
 
       <TimezoneCard companyName={company.name} timezone={company.timezone} />
 
-      <section className="flex flex-col gap-2">
+      <section id="organizacao" className="flex scroll-mt-20 flex-col gap-2">
+        <ScrollToSection id="organizacao" />
         <h2 className="text-label-secondary px-5 text-[13px] font-medium uppercase">
           Organização e membros
         </h2>
+        <p className="text-label-secondary px-5 text-[13px]">
+          A foto da organização é a logo que aparece no link de agendamento.
+        </p>
         <OrganizationProfile
           routing="hash"
           appearance={{
