@@ -23,7 +23,7 @@ Cada execução continua do primeiro item não marcado.
 - [x] Interface: sino no topbar (desktop e celular), contador, popover/bottom sheet, lido/dispensado no localStorage
 
 ## Decisões
-- Endereço: CEP guardado só com dígitos; UF em maiúsculas. A busca no ViaCEP só troca campos vazios ou que a própria busca anterior preencheu — nada digitado à mão (nem o que já estava salvo) é sobrescrito.
+- Endereço: CEP guardado só com dígitos; UF em maiúsculas. ~~A busca no ViaCEP só troca campos vazios~~ — substituído pelo master em 02/12 (`a1636eb`): agora o CEP manda (`addressFromCep` em `src/lib/address.ts`), trocar o CEP troca rua/bairro/cidade/UF e limpa número/complemento quando a rua muda.
 - Importação: colunas reconhecidas `cep`, `rua`/`logradouro`/`endereço`, `número`/`num`, `complemento`, `bairro`, `cidade`/`município`, `uf`/`estado`. CEP sem 8 dígitos ou UF que não seja 2 letras são ignorados.
 - Assistente: modelo padrão `gemini-flash-latest` (alias do Google para o Flash estável mais novo). A documentação do Google não abriu daqui (proxy), então o nome exato da versão não foi conferido; troque por `GEMINI_MODEL` se quiser fixar uma versão (ex.: `gemini-2.5-flash`).
 - Assistente: REST via `fetch` (sem SDK), loop de até 6 passos por mensagem, 12 mensagens/min por usuário. O navegador manda só o texto da conversa (últimas 20); resultados de ferramentas não voltam do navegador.
@@ -36,6 +36,7 @@ Cada execução continua do primeiro item não marcado.
 - Agenda: aceita `/agenda?data=AAAA-MM-DD&agendamento=<id>` (abre o dia e o atendimento) — é o destino dos avisos.
 
 ## Pendências
+- 2026-12-03: manutenção. Master trouxe CEP que troca o endereço, categorias de serviço, logo por modelo de ficha e ajustes de celular (merge sem conflitos); tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` e `tests/address-from-cep.test.ts` passam, Prettier limpo em `src`, `tests` e `prisma`.
 - 2026-12-02: manutenção. Master sem novidades desde a última execução; tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` passa, Prettier limpo em `src`, `tests` e `prisma`.
 - 2026-11-27: manutenção. Master sem novidades desde a última execução; tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` passa, Prettier limpo em `src`, `tests` e `prisma`.
 - 2026-11-26: manutenção. Master sem novidades desde a última execução; tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` passa, Prettier limpo em `src`, `tests` e `prisma`.
