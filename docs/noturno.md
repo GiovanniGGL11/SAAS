@@ -36,6 +36,7 @@ Cada execução continua do primeiro item não marcado.
 - Agenda: aceita `/agenda?data=AAAA-MM-DD&agendamento=<id>` (abre o dia e o atendimento) — é o destino dos avisos.
 
 ## Pendências
+- 2026-12-07: manutenção. Master sem novidades desde a última execução; tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` e `tests/address-from-cep.test.ts` passam, Prettier limpo em `src`, `tests` e `prisma`.
 - 2026-12-06: manutenção. Master sem novidades desde a última execução; tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` e `tests/address-from-cep.test.ts` passam, Prettier limpo em `src`, `tests` e `prisma`.
 - 2026-12-05: manutenção. Master sem novidades desde a última execução; tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` e `tests/address-from-cep.test.ts` passam, Prettier limpo em `src`, `tests` e `prisma`.
 - 2026-12-04: manutenção. Master sem novidades desde a última execução; tsc limpo, eslint sem erros (3 avisos antigos), `tests/csv.test.ts` e `tests/address-from-cep.test.ts` passam, Prettier limpo em `src`, `tests` e `prisma`.
